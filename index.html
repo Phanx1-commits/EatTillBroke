@@ -36,7 +36,8 @@
     .nav-item { display:flex; align-items:center; gap:10px; padding:10px 12px; border-radius:8px; font-size:14px; color:#475569; cursor:pointer; transition:background .15s,color .15s; }
     .nav-item:hover { background:#f0f9ff; color:#0369a1; }
     .nav-item.active { background:#e0f2fe; color:#0369a1; font-weight:600; }
-    .bottom-nav-item { display:flex; flex-direction:column; align-items:center; gap:2px; padding:6px 4px; font-size:10px; color:#64748b; cursor:pointer; flex:1; }
+    .bottom-nav-item { display:flex; flex-direction:column; align-items:center; gap:1px; padding:4px 2px; font-size:9px; color:#64748b; cursor:pointer; flex:1; }
+    .bottom-nav-item svg { width:16px; height:16px; }
     .bottom-nav-item.active { color:#0ea5e9; }
     .modal-backdrop { background:rgba(15,23,42,0.4); }
     .fade { animation: fadeIn .25s ease; }
@@ -59,13 +60,13 @@
     </aside>
 
     <!-- Main -->
-    <main class="flex-1 min-w-0 pb-16 md:pb-0">
+    <main class="flex-1 min-w-0 pb-12 md:pb-0">
       <!-- Mobile top bar -->
-      <div class="md:hidden sticky top-0 z-20 bg-white border-b border-line px-4 py-3 flex items-center justify-between">
+      <div class="md:hidden sticky top-0 z-20 bg-white border-b border-line px-4 py-2 flex items-center justify-between">
         <div class="font-semibold text-ink">EatTillBroke</div>
         <select id="storeSelectM" class="input text-sm w-40"></select>
       </div>
-      <div class="p-4 md:p-6 fade" id="main"></div>
+      <div class="p-3 md:p-6 fade" id="main"></div>
     </main>
   </div>
 
@@ -100,7 +101,7 @@
       }
       return null;
     }
-    const state = { storeId: null, stores: [], menu: [], sales: [], expenses: [], employees: [], schedules: [], tab: 'dashboard', cart: [], payMethod: 'cash', reportPeriod: 'month', appVersion: '1.4', latestRelease: null };
+    const state = { storeId: null, stores: [], menu: [], sales: [], expenses: [], employees: [], schedules: [], tab: 'dashboard', cart: [], payMethod: 'cash', reportPeriod: 'month', appVersion: '1.5', latestRelease: null };
     const GH_REPO = 'Phanx1-commits/EatTillBroke';
 
     const money = (n) => Number(n||0).toLocaleString('th-TH', { minimumFractionDigits: 2 });
