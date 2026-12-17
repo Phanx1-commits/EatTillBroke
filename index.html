@@ -136,6 +136,13 @@
       try {
         const rows = await invoke('sb_select', { table: 'stores', query: null });
         state.stores = Array.isArray(rows) ? rows : [];
+        if (state.stores.length === 0) {
+          try {
+            const created = await invoke('sb_insert', { table: 'stores', data: { name: 'ร้านหลัก', store_type: 'ร้านอาหาร' } });
+            const s = Array.isArray(created) ? created[0] : created;
+            if (s && s.id) state.stores = [s];
+          } catch (e) { console.error('create store', e); }
+        }
         if (!state.storeId && state.stores.length) state.storeId = state.stores[0].id;
         const sel = document.getElementById('storeSelect');
         const selM = document.getElementById('storeSelectM');
