@@ -4,74 +4,310 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>EatTillBroke POS</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          colors: {
-            bg: '#f8fafc',
-            card: '#ffffff',
-            line: '#e2e8f0',
-            ink: '#0f172a',
-            muted: '#64748b',
-            blue: { 50:'#f0f9ff',100:'#e0f2fe',200:'#bae6fd',300:'#7dd3fc',400:'#38bdf8',500:'#0ea5e9',600:'#0284c7',700:'#0369a1' }
-          }
-        }
-      }
-    }
-  </script>
   <style>
-    body { background:#f8fafc; color:#0f172a; font-family:'Segoe UI',system-ui,sans-serif; }
-    .card { background:#ffffff; border:1px solid #e2e8f0; border-radius:10px; }
-    .btn { background:#0ea5e9; color:#fff; border:none; border-radius:8px; padding:10px 16px; font-weight:600; cursor:pointer; transition:background .15s; }
-    .btn:hover { background:#0284c7; }
-    .btn:active { background:#0369a1; }
-    .btn-ghost { background:#fff; color:#0369a1; border:1px solid #bae6fd; border-radius:8px; padding:8px 14px; font-weight:600; cursor:pointer; transition:background .15s; }
-    .btn-ghost:hover { background:#f0f9ff; }
-    .btn-danger { background:#fff; color:#dc2626; border:1px solid #fecaca; border-radius:8px; padding:6px 10px; cursor:pointer; }
-    .btn-danger:hover { background:#fef2f2; }
-    .input { width:100%; padding:9px 11px; border:1px solid #cbd5e1; border-radius:8px; background:#fff; color:#0f172a; outline:none; font-size:14px; }
-    .input:focus { border-color:#38bdf8; box-shadow:0 0 0 3px rgba(56,189,248,0.15); }
-    .nav-item { display:flex; align-items:center; gap:10px; padding:10px 12px; border-radius:8px; font-size:14px; color:#475569; cursor:pointer; transition:background .15s,color .15s; }
-    .nav-item:hover { background:#f0f9ff; color:#0369a1; }
-    .nav-item.active { background:#e0f2fe; color:#0369a1; font-weight:600; }
-    .bottom-nav-item { display:flex; flex-direction:column; align-items:center; gap:1px; padding:4px 2px; font-size:9px; color:#64748b; cursor:pointer; flex:1; }
-    .bottom-nav-item svg { width:16px; height:16px; }
-    .bottom-nav-item.active { color:#0ea5e9; }
-    .modal-backdrop { background:rgba(15,23,42,0.4); }
-    .fade { animation: fadeIn .25s ease; }
+    * { box-sizing: border-box; }
+    html, body { margin:0; padding:0; }
+    :root {
+      --bg:#f2f4f7; --panel:#ffffff; --line:#dbe1e8; --line-soft:#edf0f4;
+      --ink:#1c2430; --muted:#6a7583; --accent:#1d74d8; --accent-ink:#155ca8;
+      --accent-soft:#eaf3fd; --red:#c0392b; --green:#1e8e4e;
+    }
+    body {
+      background:var(--bg); color:var(--ink);
+      font-family:'Segoe UI','Leelawadee UI',Tahoma,system-ui,sans-serif;
+      font-size:14px; line-height:1.45; -webkit-font-smoothing:antialiased;
+      -webkit-tap-highlight-color:transparent;
+    }
+    button, input, select { font-family:inherit; }
+    .hidden { display:none !important; }
+    .muted { color:var(--muted); }
+    .accent { color:var(--accent-ink); }
+    .pos-txt { color:var(--green); }
+    .neg { color:var(--red); }
+    .right { text-align:right; }
+    .strong { font-weight:600; }
+    .mono { font-family:'Cascadia Mono',Consolas,monospace; font-size:12px; }
+
+    /* ---------- Layout ---------- */
+    .layout { display:flex; min-height:100vh; }
+    .main-col { flex:1; min-width:0; display:flex; flex-direction:column; }
+
+    .sidebar { display:none; }
+    .brand { padding:16px 16px 12px; }
+    .brand-name { font-size:16px; font-weight:700; letter-spacing:-0.01em; color:var(--ink); }
+    .brand-sub { font-size:11px; color:var(--muted); }
+    .store-pick { padding:0 12px 12px; }
+    .store-pick label { display:block; font-size:11px; color:var(--muted); margin-bottom:4px; }
+    .nav { flex:1; overflow-y:auto; padding:6px 8px; display:flex; flex-direction:column; gap:2px; }
+    .nav-item {
+      display:flex; align-items:center; gap:9px; width:100%;
+      padding:8px 10px; border:none; background:none; border-radius:4px;
+      font-size:13px; color:#45515f; cursor:pointer; text-align:left;
+    }
+    .nav-item svg { width:16px; height:16px; flex-shrink:0; }
+    .nav-item:hover { background:#f1f4f8; color:var(--ink); }
+    .nav-item.active { background:var(--accent-soft); color:var(--accent-ink); font-weight:600; box-shadow:inset 2px 0 0 var(--accent); }
+    .sidebar-foot { padding:10px 16px; border-top:1px solid var(--line-soft); font-size:11px; color:var(--muted); }
+
+    .topbar { display:none; }
+    .mobilebar {
+      display:flex; align-items:center; justify-content:space-between; gap:10px;
+      padding:6px 12px; background:#fff; border-bottom:1px solid var(--line);
+      position:sticky; top:0; z-index:20;
+    }
+    .mobilebar-brand { font-weight:600; color:var(--ink); }
+    .mobile-store { width:150px; }
+
+    .content { padding:12px 12px 56px; }
+    .content.fade { animation:fadeIn .2s ease; }
     @keyframes fadeIn { from { opacity:0; } to { opacity:1; } }
+
+    .bottom-nav {
+      display:flex; position:fixed; bottom:0; left:0; right:0; z-index:30;
+      background:#fff; border-top:1px solid var(--line);
+      padding-bottom:env(safe-area-inset-bottom);
+    }
+    .bottom-nav-item {
+      display:flex; flex-direction:column; align-items:center; gap:1px;
+      padding:4px 2px; font-size:9px; color:#64748b; cursor:pointer; flex:1;
+      background:none; border:none;
+    }
+    .bottom-nav-item svg { width:16px; height:16px; }
+    .bottom-nav-item.active { color:var(--accent); }
+
+    /* ---------- Controls ---------- */
+    .btn {
+      display:inline-flex; align-items:center; justify-content:center; gap:6px;
+      background:var(--accent); color:#fff; border:1px solid var(--accent);
+      border-radius:6px; padding:7px 14px; font-size:13px; font-weight:600;
+      cursor:pointer; transition:background .12s;
+    }
+    .btn:hover { background:var(--accent-ink); border-color:var(--accent-ink); }
+    .btn-sm { padding:5px 10px; font-size:12px; }
+    .btn-block { width:100%; padding:10px 14px; font-size:14px; }
+    .btn-ghost {
+      background:#fff; color:var(--ink); border:1px solid var(--line);
+      border-radius:6px; padding:7px 14px; font-size:13px; font-weight:500; cursor:pointer;
+    }
+    .btn-ghost:hover { background:#f5f7fa; }
+    .btn-danger {
+      background:#fff; color:var(--red); border:1px solid #e6c5c1;
+      border-radius:6px; padding:4px 10px; font-size:12px; cursor:pointer;
+    }
+    .btn-danger:hover { background:#fdf3f2; }
+    .input {
+      width:100%; padding:8px 10px; border:1px solid #c6ced8; border-radius:6px;
+      background:#fff; color:var(--ink); outline:none; font-size:13px;
+    }
+    .input:focus { border-color:var(--accent); box-shadow:0 0 0 3px rgba(29,116,216,0.12); }
+
+    .seg { display:flex; border:1px solid var(--line); border-radius:6px; overflow:hidden; background:#f7f9fb; }
+    .seg-auto { width:max-content; }
+    .seg-btn {
+      flex:1; padding:7px 10px; font-size:13px; background:none; border:none;
+      cursor:pointer; color:var(--muted); font-weight:500; white-space:nowrap;
+    }
+    .seg-auto .seg-btn { padding:5px 14px; font-size:12px; }
+    .seg-btn + .seg-btn { border-left:1px solid var(--line); }
+    .seg-btn.active { background:var(--accent); color:#fff; font-weight:600; }
+
+    /* ---------- Panels & lists ---------- */
+    .panel { background:var(--panel); border:1px solid var(--line); border-radius:8px; overflow:hidden; }
+    .panel-head {
+      display:flex; align-items:center; justify-content:space-between; gap:10px;
+      padding:10px 14px; border-bottom:1px solid var(--line-soft);
+    }
+    .panel-title { font-size:13px; font-weight:600; margin:0; color:var(--ink); }
+    .panel-body { padding:14px; }
+    .list { width:100%; }
+    .row {
+      display:flex; align-items:center; gap:10px;
+      padding:10px 14px; border-top:1px solid var(--line-soft);
+    }
+    .row:first-child { border-top:none; }
+    .row-head { display:none; }
+    .row-main { flex:1; min-width:0; }
+    .row-title { font-size:13px; font-weight:500; color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .row-sub { font-size:12px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .row-val { font-size:13px; font-variant-numeric:tabular-nums; white-space:nowrap; }
+    .row-act { display:flex; justify-content:flex-end; flex-shrink:0; }
+    .row-idx { width:18px; flex-shrink:0; font-size:12px; color:var(--muted); font-variant-numeric:tabular-nums; }
+    .empty { padding:22px 14px; text-align:center; color:var(--muted); font-size:13px; }
+
+    .page-head { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:12px; flex-wrap:wrap; }
+    .page-title { font-size:17px; font-weight:600; margin:0; color:var(--ink); }
+    .page-actions { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+
+    .stats {
+      display:grid; grid-template-columns:repeat(2,1fr); gap:1px;
+      background:var(--line-soft); border:1px solid var(--line); border-radius:8px;
+      overflow:hidden; margin-bottom:12px;
+    }
+    .stat { background:#fff; padding:11px 14px; min-width:0; }
+    .stat-label { font-size:11px; color:var(--muted); }
+    .stat-value { font-size:17px; font-weight:600; margin-top:2px; font-variant-numeric:tabular-nums; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .stats-3 { grid-template-columns:repeat(3,1fr); }
+    .stats-3 .stat { padding:10px 10px; }
+    .stats-3 .stat-value { font-size:14px; }
+
+    .two-col { display:grid; grid-template-columns:1fr; gap:12px; }
+    .kv-row { display:flex; justify-content:space-between; gap:10px; padding:6px 0; font-size:13px; font-variant-numeric:tabular-nums; width:100%; }
+    .kv-row.total { border-top:1px solid var(--line-soft); margin-top:4px; padding-top:9px; font-weight:600; font-size:14px; }
+
+    /* ---------- POS ---------- */
+    .pos { display:grid; grid-template-columns:1fr; gap:12px; }
+    .products { display:grid; grid-template-columns:repeat(2,1fr); gap:8px; align-content:start; }
+    .product {
+      display:flex; flex-direction:column; align-items:flex-start; gap:1px;
+      padding:10px 12px; min-height:70px; background:#fff; border:1px solid var(--line);
+      border-radius:6px; cursor:pointer; text-align:left; transition:border-color .12s, background .12s;
+    }
+    .product:hover { border-color:var(--accent); background:var(--accent-soft); }
+    .product:active { background:#dbeafb; }
+    .product-name { font-size:13px; font-weight:500; color:var(--ink); }
+    .product-cat { font-size:11px; color:var(--muted); }
+    .product-price { margin-top:auto; padding-top:6px; font-size:13px; font-weight:600; color:var(--accent-ink); font-variant-numeric:tabular-nums; }
+
+    .cart-count { font-size:11px; color:var(--muted); white-space:nowrap; }
+    .cart-box { max-height:44vh; overflow-y:auto; }
+    .cart-item { display:flex; align-items:center; gap:8px; padding:9px 14px; border-top:1px solid var(--line-soft); }
+    .cart-item:first-child { border-top:none; }
+    .cart-info { flex:1; min-width:0; }
+    .qty { display:flex; align-items:center; gap:2px; }
+    .qty button {
+      width:24px; height:24px; display:flex; align-items:center; justify-content:center;
+      border:1px solid var(--line); background:#fff; border-radius:4px; color:var(--ink); cursor:pointer; padding:0;
+    }
+    .qty button:hover { background:#f1f4f8; }
+    .qty span { min-width:22px; text-align:center; font-size:13px; font-variant-numeric:tabular-nums; }
+    .x-btn {
+      width:24px; height:24px; display:flex; align-items:center; justify-content:center;
+      border:none; background:none; color:#9aa5b1; cursor:pointer; border-radius:4px; padding:0;
+    }
+    .x-btn:hover { background:#fdf0ee; color:var(--red); }
+    .cart-foot { padding:12px 14px; border-top:1px solid var(--line); display:flex; flex-direction:column; gap:10px; }
+
+    /* ---------- Settings ---------- */
+    .narrow { max-width:760px; }
+    .panel-body.stack { display:flex; flex-direction:column; gap:10px; align-items:flex-start; }
+    .notice { background:var(--accent-soft); border:1px solid #c7def6; border-radius:6px; padding:10px 12px; width:100%; }
+
+    /* ---------- Modals ---------- */
+    .modal {
+      position:fixed; inset:0; z-index:50; display:flex; align-items:center; justify-content:center;
+      padding:16px; background:rgba(15,23,42,0.45);
+    }
+    .dialog {
+      background:#fff; border:1px solid var(--line); border-radius:10px;
+      width:100%; max-width:380px; padding:18px;
+    }
+    .dialog h2 { font-size:15px; font-weight:600; margin:0 0 12px; color:var(--ink); }
+    .form { display:flex; flex-direction:column; gap:10px; }
+    .form-actions { display:flex; gap:8px; margin-top:2px; }
+    .form-actions > button { flex:1; }
+    .modal.sheet { align-items:flex-end; }
+    .dialog.sheet-dialog { border-radius:14px 14px 0 0; padding-bottom:calc(18px + env(safe-area-inset-bottom)); }
+    .more-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:8px; }
+    .more-item {
+      display:flex; flex-direction:column; align-items:center; gap:6px;
+      padding:12px 8px; border:1px solid var(--line); border-radius:8px;
+      background:#fff; color:var(--ink); font-size:12px; font-weight:500; cursor:pointer;
+    }
+    .more-item svg { width:18px; height:18px; }
+    .more-item.active { background:var(--accent-soft); border-color:#c7def6; color:var(--accent-ink); }
+
+    /* ---------- Desktop ---------- */
+    @media (min-width:768px) {
+      body { font-size:13px; }
+      .sidebar {
+        display:flex; flex-direction:column; width:220px; flex-shrink:0;
+        background:#fff; border-right:1px solid var(--line);
+        height:100vh; position:sticky; top:0;
+      }
+      .mobilebar { display:none; }
+      .bottom-nav { display:none; }
+      .content { padding:18px 24px 32px; }
+      .content.fade { animation:none; }
+      .topbar {
+        display:flex; align-items:center; justify-content:space-between;
+        height:52px; padding:0 24px; background:#fff; border-bottom:1px solid var(--line);
+        position:sticky; top:0; z-index:20;
+      }
+      .topbar-title { font-size:15px; font-weight:600; margin:0; color:var(--ink); }
+      .topbar-meta { display:flex; gap:18px; font-size:12px; color:var(--muted); }
+
+      .page-title { display:none; }
+      .page-head { justify-content:flex-end; margin-bottom:14px; }
+      .panel { border-radius:4px; }
+      .panel-head { padding:9px 14px; }
+      .stats { border-radius:4px; margin-bottom:16px; }
+      .stat { padding:12px 18px; }
+      .stat-value { font-size:20px; }
+      .stats-3 { grid-template-columns:repeat(3,1fr); }
+      .stats-3 .stat { padding:12px 18px; }
+      .stats-3 .stat-value { font-size:20px; }
+      .two-col { grid-template-columns:1fr 1fr; gap:16px; }
+      .btn { padding:6px 14px; }
+      .btn-sm { padding:4px 10px; }
+      .dialog { border-radius:6px; }
+
+      .list .row { display:grid; align-items:center; gap:14px; padding:8px 14px; }
+      .row-head {
+        display:grid; font-size:11px; color:var(--muted); background:#f7f9fb;
+        padding:7px 14px; border-top:none; font-weight:500;
+      }
+      .row-main { display:flex; align-items:baseline; gap:10px; min-width:0; }
+      .row-main .row-title { flex:0 1 auto; min-width:0; }
+      .row-main .row-sub { flex:0 1 auto; min-width:0; }
+      .cols-2 .row, .cols-2 .row-head { grid-template-columns:minmax(0,1fr) 110px; }
+      .cols-3 .row, .cols-3 .row-head { grid-template-columns:minmax(0,1fr) 130px 72px; }
+      .cols-act .row, .cols-act .row-head { grid-template-columns:minmax(0,1fr) 72px; }
+
+      .pos { grid-template-columns:minmax(0,1fr) 340px; gap:16px; align-items:start; }
+      .products { grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:10px; }
+      .pos-cart { position:sticky; top:70px; }
+      .cart-box { max-height:calc(100vh - 400px); min-height:100px; }
+    }
+    @media (min-width:1024px) {
+      .panel-body.stack { flex-direction:column; }
+    }
   </style>
 </head>
-<body class="min-h-screen">
-  <div class="flex min-h-screen">
+<body>
+  <div class="layout">
     <!-- Sidebar (desktop) -->
-    <aside class="hidden md:flex w-56 shrink-0 flex-col bg-white border-r border-line">
-      <div class="p-4 border-b border-line">
-        <div class="font-semibold text-ink text-lg">EatTillBroke</div>
-        <div class="text-xs text-muted">POS ร้านอาหาร</div>
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-name">EatTillBroke</div>
+        <div class="brand-sub">ระบบขายหน้าร้าน</div>
       </div>
-      <div class="p-3">
-        <select id="storeSelect" class="input text-sm"></select>
+      <div class="store-pick">
+        <label>ร้าน</label>
+        <select id="storeSelect" class="input"></select>
       </div>
-      <nav class="flex-1 p-2 space-y-1 overflow-y-auto" id="nav"></nav>
-      <div class="p-3 border-t border-line text-xs text-muted">v2.1</div>
+      <nav class="nav" id="nav"></nav>
+      <div class="sidebar-foot" id="sideVersion"></div>
     </aside>
 
-    <!-- Main -->
-    <main class="flex-1 min-w-0 pb-12 md:pb-0">
+    <div class="main-col">
+      <!-- Desktop top bar -->
+      <header class="topbar">
+        <h1 class="topbar-title" id="pageTitle"></h1>
+        <div class="topbar-meta" id="pageMeta"></div>
+      </header>
+
       <!-- Mobile top bar -->
-      <div class="md:hidden sticky top-0 z-20 bg-white border-b border-line px-4 py-2 flex items-center justify-between">
-        <div class="font-semibold text-ink">EatTillBroke</div>
-        <select id="storeSelectM" class="input text-sm w-40"></select>
+      <div class="mobilebar">
+        <div class="mobilebar-brand">EatTillBroke</div>
+        <select id="storeSelectM" class="input mobile-store"></select>
       </div>
-      <div class="p-3 md:p-6 fade" id="main"></div>
-    </main>
+
+      <main class="content fade" id="main"></main>
+    </div>
   </div>
 
   <!-- Bottom nav (mobile) -->
-  <nav class="md:hidden fixed bottom-0 left-0 right-0 z-30 bg-white border-t border-line flex" id="bottomNav"></nav>
+  <nav class="bottom-nav" id="bottomNav"></nav>
 
   <script>
     const SB_URL = 'https://cumcqvoplgslowcmmyje.supabase.co';
@@ -101,26 +337,30 @@
       }
       return null;
     }
-    const state = { storeId: null, stores: [], menu: [], sales: [], expenses: [], employees: [], schedules: [], tab: 'dashboard', cart: [], payMethod: 'cash', reportPeriod: 'month', appVersion: '1.5', latestRelease: null };
+    const state = { storeId: null, stores: [], menu: [], sales: [], expenses: [], employees: [], schedules: [], tab: 'dashboard', cart: [], payMethod: 'cash', reportPeriod: 'month', appVersion: '1.6', latestRelease: null };
     const GH_REPO = 'Phanx1-commits/EatTillBroke';
 
     const money = (n) => Number(n||0).toLocaleString('th-TH', { minimumFractionDigits: 2 });
 
+    const ICON_MINUS = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14"/></svg>';
+    const ICON_PLUS = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5v14"/></svg>';
+    const ICON_X = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+
     const navItems = [
-      { id:'dashboard', label:'แดชบอร์ด', icon:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>' },
-      { id:'pos', label:'ขาย', icon:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>' },
-      { id:'menu', label:'เมนู', icon:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg>' },
-      { id:'orders', label:'บิล', icon:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8"/></svg>' },
-      { id:'employees', label:'พนักงาน', icon:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>' },
-      { id:'schedule', label:'ตาราง', icon:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>' },
-      { id:'reports', label:'รายงาน', icon:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 16l4-4 3 3 5-6"/></svg>' },
-      { id:'settings', label:'ตั้งค่า', icon:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>' },
+      { id:'dashboard', label:'แดชบอร์ด', title:'แดชบอร์ด', icon:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>' },
+      { id:'pos', label:'ขาย', title:'ขาย (POS)', icon:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>' },
+      { id:'menu', label:'เมนู', title:'เมนูอาหาร', icon:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg>' },
+      { id:'orders', label:'บิล', title:'บิล / ใบเสร็จ', icon:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8"/></svg>' },
+      { id:'employees', label:'พนักงาน', title:'พนักงาน', icon:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>' },
+      { id:'schedule', label:'ตาราง', title:'ตารางงาน', icon:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>' },
+      { id:'reports', label:'รายงาน', title:'รายงานกำไร', icon:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 16l4-4 3 3 5-6"/></svg>' },
+      { id:'settings', label:'ตั้งค่า', title:'ตั้งค่า', icon:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>' },
     ];
 
     function renderNav() {
       const nav = document.getElementById('nav');
       nav.innerHTML = navItems.map(n => `
-        <button data-tab="${n.id}" class="nav-item w-full ${state.tab===n.id?'active':''}">
+        <button data-tab="${n.id}" class="nav-item ${state.tab===n.id?'active':''}">
           ${n.icon}<span>${n.label}</span>
         </button>`).join('');
       nav.querySelectorAll('button').forEach(b => b.onclick = () => { state.tab = b.dataset.tab; render(); });
@@ -182,6 +422,11 @@
       const main = document.getElementById('main');
       const fns = { dashboard: renderDashboard, pos: renderPOS, menu: renderMenu, orders: renderOrders, employees: renderEmployees, schedule: renderSchedule, reports: renderReports, settings: renderSettings };
       main.innerHTML = (fns[state.tab] || renderDashboard)();
+      const cur = navItems.find(n => n.id === state.tab) || navItems[0];
+      const pt = document.getElementById('pageTitle'); if (pt) pt.textContent = cur.title;
+      const pm = document.getElementById('pageMeta');
+      if (pm) pm.innerHTML = `<span>${storeName()}</span><span>${new Date().toLocaleDateString('th-TH', { day:'numeric', month:'long', year:'numeric' })}</span>`;
+      const sv = document.getElementById('sideVersion'); if (sv) sv.textContent = 'เวอร์ชัน ' + state.appVersion;
       if (state.tab === 'pos') renderCart();
       if (state.tab === 'schedule') populateSchEmp();
     }
@@ -192,62 +437,69 @@
       const today = new Date().toDateString();
       const todaySales = state.sales.filter(s => new Date(s.created_at).toDateString() === today);
       const todayRev = todaySales.reduce((a,s)=>a+Number(s.total),0);
-      const monthSales = state.sales.filter(s => { const d=new Date(s.created_at), n=new Date(); return d.getMonth()===n.getMonth() && d.getFullYear()===n.getFullYear(); });
+      const now = new Date();
+      const monthSales = state.sales.filter(s => { const d=new Date(s.created_at); return d.getMonth()===now.getMonth() && d.getFullYear()===now.getFullYear(); });
       const monthRev = monthSales.reduce((a,s)=>a+Number(s.total),0);
-      const monthCost = state.expenses.filter(e => { const d=new Date(e.created_at), n=new Date(); return d.getMonth()===n.getMonth() && d.getFullYear()===n.getFullYear(); }).reduce((a,e)=>a+Number(e.amount),0);
+      const monthCost = state.expenses.filter(e => { const d=new Date(e.created_at); return d.getMonth()===now.getMonth() && d.getFullYear()===now.getFullYear(); }).reduce((a,e)=>a+Number(e.amount),0);
+      const profit = monthRev - monthCost;
       const m = {};
       state.sales.forEach(s => (s.items||[]).forEach(it => { m[it.name] = (m[it.name]||0) + it.qty; }));
       const top = Object.entries(m).sort((a,b)=>b[1]-a[1]).slice(0,5);
       return `
-        <h1 class="text-xl md:text-2xl font-semibold text-ink mb-1">แดชบอร์ด</h1>
-        <p class="text-sm text-muted mb-4">${storeName()}</p>
-        <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
-          <div class="card p-4"><div class="text-xs text-muted">รายรับวันนี้</div><div class="text-lg font-semibold text-blue-600 mt-1">${money(todayRev)}</div></div>
-          <div class="card p-4"><div class="text-xs text-muted">บิลวันนี้</div><div class="text-lg font-semibold text-ink mt-1">${todaySales.length}</div></div>
-          <div class="card p-4"><div class="text-xs text-muted">กำไรเดือนนี้</div><div class="text-lg font-semibold ${monthRev-monthCost>=0?'text-green-600':'text-red-600'} mt-1">${money(monthRev-monthCost)}</div></div>
-          <div class="card p-4"><div class="text-xs text-muted">พนักงาน</div><div class="text-lg font-semibold text-ink mt-1">${state.employees.length}</div></div>
+        <div class="page-head"><h1 class="page-title">แดชบอร์ด</h1></div>
+        <div class="stats">
+          <div class="stat"><div class="stat-label">รายรับวันนี้</div><div class="stat-value accent">${money(todayRev)}</div></div>
+          <div class="stat"><div class="stat-label">บิลวันนี้</div><div class="stat-value">${todaySales.length}</div></div>
+          <div class="stat"><div class="stat-label">กำไรเดือนนี้</div><div class="stat-value ${profit>=0?'pos-txt':'neg'}">${money(profit)}</div></div>
+          <div class="stat"><div class="stat-label">พนักงาน</div><div class="stat-value">${state.employees.length}</div></div>
         </div>
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-          <div class="card p-4">
-            <h2 class="text-sm font-semibold text-ink mb-2">เมนูยอดนิยม</h2>
-            ${top.length ? top.map(([n,q]) => `<div class="flex justify-between text-sm py-1"><span class="text-ink">${n}</span><span class="text-muted">${q} ชิ้น</span></div>`).join('') : '<p class="text-sm text-muted">ยังไม่มีข้อมูลการขาย</p>'}
-          </div>
-          <div class="card p-4">
-            <h2 class="text-sm font-semibold text-ink mb-2">สรุปเดือนนี้</h2>
-            <div class="flex justify-between text-sm py-1"><span class="text-muted">รายรับ</span><span class="font-medium text-blue-600">${money(monthRev)}</span></div>
-            <div class="flex justify-between text-sm py-1"><span class="text-muted">รายจ่าย</span><span class="font-medium text-red-500">${money(monthCost)}</span></div>
-            <div class="flex justify-between text-sm py-1 border-t border-line mt-1 pt-2 font-semibold"><span>กำไร</span><span class="${monthRev-monthCost>=0?'text-green-600':'text-red-600'}">${money(monthRev-monthCost)}</span></div>
-          </div>
+        <div class="two-col">
+          <section class="panel">
+            <div class="panel-head"><h2 class="panel-title">เมนูยอดนิยม</h2></div>
+            <div class="list cols-2">
+              ${top.length ? top.map(([n,q],i) => `
+                <div class="row">
+                  <div class="row-main"><span class="row-idx">${i+1}</span><span class="row-title">${n}</span></div>
+                  <div class="row-val right muted">${q} ชิ้น</div>
+                </div>`).join('') : '<div class="empty">ยังไม่มีข้อมูลการขาย</div>'}
+            </div>
+          </section>
+          <section class="panel">
+            <div class="panel-head"><h2 class="panel-title">สรุปเดือนนี้</h2></div>
+            <div class="panel-body">
+              <div class="kv-row"><span>รายรับ</span><span class="accent">${money(monthRev)}</span></div>
+              <div class="kv-row"><span>รายจ่าย</span><span class="neg">${money(monthCost)}</span></div>
+              <div class="kv-row total"><span>กำไร</span><span class="${profit>=0?'pos-txt':'neg'}">${money(profit)}</span></div>
+            </div>
+          </section>
         </div>`;
     }
 
     function renderPOS() {
       return `
-        <h1 class="text-xl md:text-2xl font-semibold text-ink mb-4">ขาย (POS)</h1>
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
-          <div class="lg:col-span-2">
-            <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
-              ${state.menu.map(m => `
-                <button class="card p-3 text-left hover:border-blue-300 transition-colors" onclick="addToCart('${m.id}')">
-                  <div class="text-sm font-medium text-ink">${m.name}</div>
-                  <div class="text-xs text-muted">${m.category||''}</div>
-                  <div class="mt-2 font-semibold text-blue-600">${money(m.price)}</div>
-                </button>`).join('') || '<p class="text-muted text-sm col-span-full">ยังไม่มีเมนู</p>'}
-            </div>
-          </div>
-          <div class="card p-4 flex flex-col">
-            <h2 class="text-sm font-semibold text-ink mb-3">ตะกร้า</h2>
-            <div class="flex-1 space-y-2 max-h-[40vh] overflow-y-auto" id="cartBox"></div>
-            <div class="border-t border-line pt-3 mt-3 space-y-3">
-              <div class="flex justify-between text-base font-semibold text-ink"><span>รวม</span><span id="cartTotal">0.00</span></div>
-              <div class="flex gap-2">
-                <button class="flex-1 py-2 rounded-lg text-sm font-medium ${state.payMethod==='cash'?'bg-blue-500 text-white':'bg-blue-50 text-blue-700'}" onclick="setPay('cash')">เงินสด</button>
-                <button class="flex-1 py-2 rounded-lg text-sm font-medium ${state.payMethod==='card'?'bg-blue-500 text-white':'bg-blue-50 text-blue-700'}" onclick="setPay('card')">บัตร</button>
+        <div class="page-head"><h1 class="page-title">ขาย (POS)</h1></div>
+        <div class="pos">
+          <section class="products">
+            ${state.menu.map(m => `
+              <button class="product" onclick="addToCart('${m.id}')">
+                <span class="product-name">${m.name}</span>
+                <span class="product-cat">${m.category||''}</span>
+                <span class="product-price">${money(m.price)}</span>
+              </button>`).join('') || '<div class="empty" style="grid-column:1/-1">ยังไม่มีเมนู</div>'}
+          </section>
+          <aside class="panel pos-cart">
+            <div class="panel-head"><h2 class="panel-title">ตะกร้า</h2><span class="cart-count" id="cartCount"></span></div>
+            <div class="cart-box" id="cartBox"></div>
+            <div class="cart-foot">
+              <div class="kv-row total"><span>รวม</span><span id="cartTotal">0.00</span></div>
+              <div class="seg">
+                <button class="seg-btn ${state.payMethod==='cash'?'active':''}" onclick="setPay('cash')">เงินสด</button>
+                <button class="seg-btn ${state.payMethod==='card'?'active':''}" onclick="setPay('card')">บัตร</button>
               </div>
               <input class="input" id="cartNote" placeholder="หมายเหตุ" />
-              <button class="btn w-full" onclick="checkout()">ชำระเงิน</button>
+              <button class="btn btn-block" onclick="checkout()">ชำระเงิน</button>
             </div>
-          </div>
+          </aside>
         </div>`;
     }
 
@@ -264,17 +516,22 @@
       const box = document.getElementById('cartBox');
       if (!box) return;
       box.innerHTML = state.cart.map(x=>`
-        <div class="flex items-center gap-2 p-2 rounded-lg bg-blue-50">
-          <div class="flex-1 min-w-0"><div class="text-sm font-medium text-ink truncate">${x.name}</div><div class="text-xs text-muted">${money(x.price)}</div></div>
-          <div class="flex items-center gap-1">
-            <button class="w-6 h-6 rounded bg-white border border-line text-blue-600 text-sm" onclick="updateQty('${x.menuId}',-1)">-</button>
-            <span class="w-6 text-center text-sm font-medium">${x.qty}</span>
-            <button class="w-6 h-6 rounded bg-white border border-line text-blue-600 text-sm" onclick="updateQty('${x.menuId}',1)">+</button>
+        <div class="cart-item">
+          <div class="cart-info">
+            <div class="row-title">${x.name}</div>
+            <div class="row-sub">${money(x.price)} × ${x.qty}</div>
           </div>
-          <button class="btn-danger text-xs" onclick="removeItem('${x.menuId}')">ลบ</button>
-        </div>`).join('') || '<p class="text-muted text-sm text-center py-6">ยังไม่มีรายการ</p>';
+          <div class="qty">
+            <button onclick="updateQty('${x.menuId}',-1)" aria-label="ลด">${ICON_MINUS}</button>
+            <span>${x.qty}</span>
+            <button onclick="updateQty('${x.menuId}',1)" aria-label="เพิ่ม">${ICON_PLUS}</button>
+          </div>
+          <button class="x-btn" onclick="removeItem('${x.menuId}')" aria-label="ลบ">${ICON_X}</button>
+        </div>`).join('') || '<div class="empty">ยังไม่มีรายการ</div>';
       const total = state.cart.reduce((a,x)=>a+x.price*x.qty,0);
       const t = document.getElementById('cartTotal'); if(t) t.textContent = money(total);
+      const c = document.getElementById('cartCount');
+      if (c) c.textContent = state.cart.length ? state.cart.reduce((a,x)=>a+x.qty,0) + ' รายการ' : '';
     }
 
     async function checkout() {
@@ -296,23 +553,21 @@
 
     function renderMenu() {
       return `
-        <div class="flex items-center justify-between mb-4">
-          <h1 class="text-xl md:text-2xl font-semibold text-ink">เมนูอาหาร</h1>
-          <button class="btn" onclick="openMenuModal()">+ เพิ่ม</button>
+        <div class="page-head">
+          <h1 class="page-title">เมนูอาหาร</h1>
+          <button class="btn" onclick="openMenuModal()">เพิ่มเมนู</button>
         </div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-          ${state.menu.map(m=>`
-            <div class="card p-4">
-              <div class="flex items-start justify-between gap-2">
-                <div class="min-w-0">
-                  <div class="font-medium text-ink">${m.name}</div>
-                  <div class="text-xs text-muted">${m.category||''}</div>
-                </div>
-                <button class="btn-danger" onclick="delMenu('${m.id}')">ลบ</button>
-              </div>
-              <div class="mt-3 text-lg font-semibold text-blue-600">${money(m.price)}</div>
-            </div>`).join('') || '<p class="text-muted text-sm">ยังไม่มีเมนู</p>'}
-        </div>`;
+        <section class="panel">
+          <div class="list cols-3">
+            <div class="row row-head"><div>ชื่อเมนู / หมวดหมู่</div><div class="right">ราคา</div><div></div></div>
+            ${state.menu.map(m=>`
+              <div class="row">
+                <div class="row-main"><span class="row-title">${m.name}</span><span class="row-sub">${m.category||'-'}</span></div>
+                <div class="row-val right">${money(m.price)}</div>
+                <div class="row-act"><button class="btn-danger" onclick="delMenu('${m.id}')">ลบ</button></div>
+              </div>`).join('') || '<div class="empty">ยังไม่มีเมนู</div>'}
+          </div>
+        </section>`;
     }
 
     async function delMenu(id){ if(!confirm('ลบเมนูนี้?')) return; await invoke('sb_delete',{table:'menu_items',id}); await loadAll(); }
@@ -330,36 +585,39 @@
     function renderOrders() {
       const sorted = [...state.sales].sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
       return `
-        <h1 class="text-xl md:text-2xl font-semibold text-ink mb-4">บิล / ใบเสร็จ</h1>
-        <div class="space-y-2">
-          ${sorted.map(s=>`
-            <div class="card p-4">
-              <div class="flex items-center justify-between mb-1">
-                <span class="text-xs text-muted font-mono">${s.id.slice(0,8)}</span>
-                <span class="font-semibold text-blue-600">${money(s.total)}</span>
-              </div>
-              <div class="text-xs text-muted">${new Date(s.created_at).toLocaleString('th-TH')} · ${s.payment==='cash'?'เงินสด':'บัตร'}${s.note?' · '+s.note:''}</div>
-            </div>`).join('') || '<p class="text-muted text-sm">ยังไม่มีบิล</p>'}
-        </div>`;
+        <div class="page-head"><h1 class="page-title">บิล / ใบเสร็จ</h1></div>
+        <section class="panel">
+          <div class="list cols-2">
+            <div class="row row-head"><div>เลขที่บิล / รายละเอียด</div><div class="right">ยอดรวม</div></div>
+            ${sorted.map(s=>`
+              <div class="row">
+                <div class="row-main">
+                  <span class="row-title mono">${s.id.slice(0,8)}</span>
+                  <span class="row-sub">${new Date(s.created_at).toLocaleString('th-TH')} · ${s.payment==='cash'?'เงินสด':'บัตร'}${s.note?' · '+s.note:''}</span>
+                </div>
+                <div class="row-val right strong">${money(s.total)}</div>
+              </div>`).join('') || '<div class="empty">ยังไม่มีบิล</div>'}
+          </div>
+        </section>`;
     }
 
     function renderEmployees() {
       return `
-        <div class="flex items-center justify-between mb-4">
-          <h1 class="text-xl md:text-2xl font-semibold text-ink">พนักงาน</h1>
-          <button class="btn" onclick="openEmpModal()">+ เพิ่ม</button>
+        <div class="page-head">
+          <h1 class="page-title">พนักงาน</h1>
+          <button class="btn" onclick="openEmpModal()">เพิ่มพนักงาน</button>
         </div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-          ${state.employees.map(e=>`
-            <div class="card p-4 flex items-center justify-between gap-3">
-              <div class="min-w-0">
-                <div class="font-medium text-ink">${e.name}</div>
-                <div class="text-xs text-muted">${e.role||''}</div>
-                <div class="text-xs text-blue-600 mt-1">ค่าแรง: ${money(e.rate)}/วัน</div>
-              </div>
-              <button class="btn-danger" onclick="delEmp('${e.id}')">ลบ</button>
-            </div>`).join('') || '<p class="text-muted text-sm">ยังไม่มีพนักงาน</p>'}
-        </div>`;
+        <section class="panel">
+          <div class="list cols-3">
+            <div class="row row-head"><div>ชื่อ / ตำแหน่ง</div><div class="right">ค่าแรง/วัน</div><div></div></div>
+            ${state.employees.map(e=>`
+              <div class="row">
+                <div class="row-main"><span class="row-title">${e.name}</span><span class="row-sub">${e.role||'-'}</span></div>
+                <div class="row-val right">${money(e.rate)}</div>
+                <div class="row-act"><button class="btn-danger" onclick="delEmp('${e.id}')">ลบ</button></div>
+              </div>`).join('') || '<div class="empty">ยังไม่มีพนักงาน</div>'}
+          </div>
+        </section>`;
     }
     async function delEmp(id){ if(!confirm('ลบ?')) return; await invoke('sb_delete',{table:'employees',id}); await loadAll(); }
     function openEmpModal(){ document.getElementById('empModal').classList.remove('hidden'); }
@@ -371,20 +629,23 @@
 
     function renderSchedule() {
       return `
-        <div class="flex items-center justify-between mb-4">
-          <h1 class="text-xl md:text-2xl font-semibold text-ink">ตารางงาน</h1>
-          <button class="btn" onclick="openSchModal()">+ เพิ่ม</button>
+        <div class="page-head">
+          <h1 class="page-title">ตารางงาน</h1>
+          <button class="btn" onclick="openSchModal()">เพิ่มตารางงาน</button>
         </div>
-        <div class="space-y-2">
-          ${state.schedules.map(s=>`
-            <div class="card p-4 flex items-center justify-between gap-3">
-              <div>
-                <div class="font-medium text-ink">${state.employees.find(e=>e.id===s.employee_id)?.name||'-'}</div>
-                <div class="text-xs text-muted">${s.work_date} · ${s.shift}</div>
-              </div>
-              <button class="btn-danger" onclick="delSch('${s.id}')">ลบ</button>
-            </div>`).join('') || '<p class="text-muted text-sm">ยังไม่มีตารางงาน</p>'}
-        </div>`;
+        <section class="panel">
+          <div class="list cols-act">
+            <div class="row row-head"><div>พนักงาน / วันและกะ</div><div></div></div>
+            ${state.schedules.map(s=>`
+              <div class="row">
+                <div class="row-main">
+                  <span class="row-title">${state.employees.find(e=>e.id===s.employee_id)?.name||'-'}</span>
+                  <span class="row-sub">${s.work_date} · ${s.shift}</span>
+                </div>
+                <div class="row-act"><button class="btn-danger" onclick="delSch('${s.id}')">ลบ</button></div>
+              </div>`).join('') || '<div class="empty">ยังไม่มีตารางงาน</div>'}
+          </div>
+        </section>`;
     }
     async function delSch(id){ if(!confirm('ลบ?')) return; await invoke('sb_delete',{table:'schedules',id}); await loadAll(); }
     function openSchModal(){ document.getElementById('schModal').classList.remove('hidden'); }
@@ -400,8 +661,8 @@
         const extras = ['employees','schedule','reports','settings'];
         grid.innerHTML = extras.map(id => {
           const n = navItems.find(x=>x.id===id);
-          return `<button class="flex flex-col items-center gap-1 p-3 rounded-lg border border-line ${state.tab===id?'bg-blue-50 text-blue-700':'bg-white text-ink'}" onclick="state.tab='${id}'; closeMore(); render();">
-            ${n.icon}<span class="text-xs font-medium">${n.label}</span>
+          return `<button class="more-item ${state.tab===id?'active':''}" onclick="state.tab='${id}'; closeMore(); render();">
+            ${n.icon}<span>${n.label}</span>
           </button>`;
         }).join('');
       }
@@ -414,34 +675,37 @@
       const filter=(arr,p)=>arr.filter(x=>{const d=new Date(x.created_at); if(p==='day') return d.toDateString()===now.toDateString(); if(p==='month') return d.getMonth()===now.getMonth()&&d.getFullYear()===now.getFullYear(); if(p==='year') return d.getFullYear()===now.getFullYear(); return true;});
       const period = state.reportPeriod||'month';
       const sales=filter(state.sales,period), exps=filter(state.expenses,period);
-      const rev=sales.reduce((a,s)=>a+Number(s.total),0), cost=exps.reduce((a,e)=>a+Number(e.amount),0);
+      const rev=sales.reduce((a,s)=>a+Number(s.total),0), cost=exps.reduce((a,e)=>a+Number(e.amount),0), profit=rev-cost;
       return `
-        <div class="flex items-center justify-between mb-4">
-          <h1 class="text-xl md:text-2xl font-semibold text-ink">รายงานกำไร</h1>
-          <button class="btn" onclick="openExpModal()">+ รายจ่าย</button>
+        <div class="page-head">
+          <h1 class="page-title">รายงานกำไร</h1>
+          <div class="page-actions">
+            <div class="seg seg-auto">
+              ${[['day','วันนี้'],['month','เดือนนี้'],['year','ปีนี้']].map(([p,l])=>`<button class="seg-btn ${period===p?'active':''}" onclick="setPeriod('${p}')">${l}</button>`).join('')}
+            </div>
+            <button class="btn" onclick="openExpModal()">บันทึกรายจ่าย</button>
+          </div>
         </div>
-        <div class="flex gap-2 mb-4">
-          ${['day','month','year'].map(p=>`<button class="px-3 py-1.5 rounded-lg text-sm font-medium ${period===p?'bg-blue-500 text-white':'bg-blue-50 text-blue-700'}" onclick="setPeriod('${p}')">${p==='day'?'วันนี้':p==='month'?'เดือนนี้':'ปีนี้'}</button>`).join('')}
+        <div class="stats stats-3">
+          <div class="stat"><div class="stat-label">รายรับ</div><div class="stat-value accent">${money(rev)}</div></div>
+          <div class="stat"><div class="stat-label">รายจ่าย</div><div class="stat-value neg">${money(cost)}</div></div>
+          <div class="stat"><div class="stat-label">กำไร</div><div class="stat-value ${profit>=0?'pos-txt':'neg'}">${money(profit)}</div></div>
         </div>
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">
-          <div class="card p-4"><div class="text-xs text-muted">รายรับ</div><div class="text-xl font-semibold text-blue-600 mt-1">${money(rev)}</div></div>
-          <div class="card p-4"><div class="text-xs text-muted">รายจ่าย</div><div class="text-xl font-semibold text-red-500 mt-1">${money(cost)}</div></div>
-          <div class="card p-4"><div class="text-xs text-muted">กำไร</div><div class="text-xl font-semibold ${rev-cost>=0?'text-green-600':'text-red-600'} mt-1">${money(rev-cost)}</div></div>
-        </div>
-        <div class="card p-4">
-          <h2 class="text-sm font-semibold text-ink mb-3">รายการรายจ่าย</h2>
-          ${exps.slice().reverse().map(e=>`
-            <div class="flex items-center justify-between p-2 rounded-lg bg-blue-50 mb-2 gap-3">
-              <div class="min-w-0">
-                <div class="text-sm font-medium text-ink">${e.category}</div>
-                <div class="text-xs text-muted">${e.note||''} · ${new Date(e.created_at).toLocaleDateString('th-TH')}</div>
-              </div>
-              <div class="flex items-center gap-2 shrink-0">
-                <span class="font-medium text-red-500 text-sm">${money(e.amount)}</span>
-                <button class="btn-danger text-xs" onclick="delExp('${e.id}')">ลบ</button>
-              </div>
-            </div>`).join('') || '<p class="text-muted text-sm">ยังไม่มีรายจ่าย</p>'}
-        </div>`;
+        <section class="panel">
+          <div class="panel-head"><h2 class="panel-title">รายการรายจ่าย</h2><span class="cart-count">${exps.length} รายการ</span></div>
+          <div class="list cols-3">
+            <div class="row row-head"><div>หมวดหมู่ / หมายเหตุ</div><div class="right">จำนวนเงิน</div><div></div></div>
+            ${exps.slice().reverse().map(e=>`
+              <div class="row">
+                <div class="row-main">
+                  <span class="row-title">${e.category}</span>
+                  <span class="row-sub">${e.note?e.note+' · ':''}${new Date(e.created_at).toLocaleDateString('th-TH')}</span>
+                </div>
+                <div class="row-val right neg">${money(e.amount)}</div>
+                <div class="row-act"><button class="btn-danger" onclick="delExp('${e.id}')">ลบ</button></div>
+              </div>`).join('') || '<div class="empty">ยังไม่มีรายจ่าย</div>'}
+          </div>
+        </section>`;
     }
     function setPeriod(p){ state.reportPeriod=p; render(); }
     async function delExp(id){ if(!confirm('ลบ?')) return; await invoke('sb_delete',{table:'expenses',id}); await loadAll(); }
@@ -456,29 +720,37 @@
       const lr = state.latestRelease;
       const hasUpdate = lr && lr.tag_name && ('v'+state.appVersion !== lr.tag_name) && (lr.tag_name.replace('v','') !== state.appVersion);
       return `
-        <h1 class="text-xl md:text-2xl font-semibold text-ink mb-4">ตั้งค่า</h1>
-        <div class="card p-4 mb-4">
-          <div class="flex items-center justify-between mb-3">
-            <h2 class="text-sm font-semibold text-ink">ร้านทั้งหมด</h2>
-            <button class="btn" onclick="openStoreModal()">+ เพิ่ม</button>
-          </div>
-          ${state.stores.map(s=>`
-            <div class="flex items-center justify-between p-3 rounded-lg bg-blue-50 mb-2">
-              <div><div class="font-medium text-ink">${s.name}</div><div class="text-xs text-muted">${s.store_type||''}</div></div>
-              <button class="btn-danger" onclick="delStore('${s.id}')">ลบ</button>
-            </div>`).join('') || ''}
-        </div>
-        <div class="card p-4 mb-4">
-          <h2 class="text-sm font-semibold text-ink mb-2">อัพเดทแอป</h2>
-          <div class="text-xs text-muted mb-3">เวอร์ชันปัจจุบัน: ${state.appVersion}</div>
-          ${lr ? (hasUpdate ? `
-            <div class="p-3 rounded-lg bg-blue-50 mb-3">
-              <div class="text-sm font-medium text-ink">พบเวอร์ชันใหม่: ${lr.tag_name}</div>
-              <div class="text-xs text-muted mt-1">${(lr.body||'').slice(0,120)}</div>
+        <div class="page-head"><h1 class="page-title">ตั้งค่า</h1></div>
+        <div class="narrow">
+          <section class="panel" style="margin-bottom:12px">
+            <div class="panel-head">
+              <h2 class="panel-title">ร้านทั้งหมด</h2>
+              <button class="btn btn-sm" onclick="openStoreModal()">เพิ่มร้าน</button>
             </div>
-            <button class="btn w-full" onclick="downloadUpdate()">ดาวน์โหลดและติดตั้ง</button>
-          ` : `<div class="text-sm text-green-600 mb-3">เป็นเวอร์ชันล่าสุดแล้ว</div>`) : `<div class="text-sm text-muted mb-3">ยังไม่ได้ตรวจสอบ</div>`}
-          <button class="btn-ghost w-full mt-2" onclick="checkUpdate()">ตรวจสอบอัพเดท</button>
+            <div class="list cols-act">
+              ${state.stores.map(s=>`
+                <div class="row">
+                  <div class="row-main"><span class="row-title">${s.name}</span><span class="row-sub">${s.store_type||''}</span></div>
+                  <div class="row-act"><button class="btn-danger" onclick="delStore('${s.id}')">ลบ</button></div>
+                </div>`).join('') || '<div class="empty">ยังไม่มีร้าน</div>'}
+            </div>
+          </section>
+          <section class="panel">
+            <div class="panel-head">
+              <h2 class="panel-title">อัปเดตแอป</h2>
+              <span class="cart-count">เวอร์ชัน ${state.appVersion}</span>
+            </div>
+            <div class="panel-body stack">
+              ${lr ? (hasUpdate ? `
+                <div class="notice">
+                  <div class="row-title">พบเวอร์ชันใหม่ ${lr.tag_name}</div>
+                  <div class="row-sub">${(lr.body||'').slice(0,120)}</div>
+                </div>
+                <button class="btn" onclick="downloadUpdate()">ดาวน์โหลดและติดตั้ง</button>
+              ` : `<div class="row-sub">เป็นเวอร์ชันล่าสุดแล้ว</div>`) : `<div class="row-sub">ยังไม่ได้ตรวจสอบ</div>`}
+              <button class="btn-ghost" onclick="checkUpdate()">ตรวจสอบอัปเดต</button>
+            </div>
+          </section>
         </div>`;
     }
     async function delStore(id){ if(!confirm('ลบ?')) return; await invoke('sb_delete',{table:'stores',id}); await loadStores(); await loadAll(); }
@@ -496,9 +768,7 @@
         const data = await res.json();
         state.latestRelease = data;
         render();
-        if (data.tag_name && data.tag_name.replace('v','') !== state.appVersion) {
-          // auto open download modal? just show in UI
-        } else {
+        if (!(data.tag_name && data.tag_name.replace('v','') !== state.appVersion)) {
           alert('เป็นเวอร์ชันล่าสุดแล้ว (' + state.appVersion + ')');
         }
       } catch (e) {
@@ -514,7 +784,6 @@
         if (apk) url = apk.browser_download_url;
       }
       if (!url) url = lr.html_url;
-      // open in system browser / webview
       try { window.open(url, '_blank'); } catch (e) { location.href = url; }
     }
 
@@ -528,66 +797,66 @@
 
     // Modals
     document.body.insertAdjacentHTML('beforeend', `
-      <div id="menuModal" class="hidden fixed inset-0 modal-backdrop flex items-center justify-center z-50 p-4">
-        <div class="card p-5 w-full max-w-sm bg-white">
-          <h2 class="text-base font-semibold text-ink mb-3">เพิ่มเมนู</h2>
-          <div class="space-y-3">
+      <div id="menuModal" class="hidden modal">
+        <div class="dialog">
+          <h2>เพิ่มเมนู</h2>
+          <div class="form">
             <input class="input" id="mName" placeholder="ชื่อเมนู" />
             <input class="input" id="mPrice" type="number" placeholder="ราคา" />
             <input class="input" id="mCat" placeholder="หมวดหมู่" value="อาหาร" />
-            <div class="flex gap-2"><button class="btn flex-1" onclick="saveMenu()">บันทึก</button><button class="btn-ghost flex-1" onclick="closeMenuModal()">ยกเลิก</button></div>
+            <div class="form-actions"><button class="btn" onclick="saveMenu()">บันทึก</button><button class="btn-ghost" onclick="closeMenuModal()">ยกเลิก</button></div>
           </div>
         </div>
       </div>
-      <div id="empModal" class="hidden fixed inset-0 modal-backdrop flex items-center justify-center z-50 p-4">
-        <div class="card p-5 w-full max-w-sm bg-white">
-          <h2 class="text-base font-semibold text-ink mb-3">เพิ่มพนักงาน</h2>
-          <div class="space-y-3">
+      <div id="empModal" class="hidden modal">
+        <div class="dialog">
+          <h2>เพิ่มพนักงาน</h2>
+          <div class="form">
             <input class="input" id="eName" placeholder="ชื่อ" />
             <input class="input" id="eRole" placeholder="ตำแหน่ง" />
             <input class="input" id="eRate" type="number" placeholder="ค่าแรง/วัน" />
-            <div class="flex gap-2"><button class="btn flex-1" onclick="saveEmp()">บันทึก</button><button class="btn-ghost flex-1" onclick="closeEmpModal()">ยกเลิก</button></div>
+            <div class="form-actions"><button class="btn" onclick="saveEmp()">บันทึก</button><button class="btn-ghost" onclick="closeEmpModal()">ยกเลิก</button></div>
           </div>
         </div>
       </div>
-      <div id="schModal" class="hidden fixed inset-0 modal-backdrop flex items-center justify-center z-50 p-4">
-        <div class="card p-5 w-full max-w-sm bg-white">
-          <h2 class="text-base font-semibold text-ink mb-3">เพิ่มตารางงาน</h2>
-          <div class="space-y-3">
+      <div id="schModal" class="hidden modal">
+        <div class="dialog">
+          <h2>เพิ่มตารางงาน</h2>
+          <div class="form">
             <select class="input" id="sEmp"></select>
             <input class="input" id="sDate" type="date" />
             <input class="input" id="sShift" placeholder="กะ" value="09:00-17:00" />
-            <div class="flex gap-2"><button class="btn flex-1" onclick="saveSch()">บันทึก</button><button class="btn-ghost flex-1" onclick="closeSchModal()">ยกเลิก</button></div>
+            <div class="form-actions"><button class="btn" onclick="saveSch()">บันทึก</button><button class="btn-ghost" onclick="closeSchModal()">ยกเลิก</button></div>
           </div>
         </div>
       </div>
-      <div id="expModal" class="hidden fixed inset-0 modal-backdrop flex items-center justify-center z-50 p-4">
-        <div class="card p-5 w-full max-w-sm bg-white">
-          <h2 class="text-base font-semibold text-ink mb-3">บันทึกรายจ่าย</h2>
-          <div class="space-y-3">
+      <div id="expModal" class="hidden modal">
+        <div class="dialog">
+          <h2>บันทึกรายจ่าย</h2>
+          <div class="form">
             <select class="input" id="exCat"><option>วัตถุดิบ</option><option>ค่าเช่า</option><option>ค่าน้ำค่าไฟ</option><option>เงินเดือน</option><option>การตลาด</option><option>อื่นๆ</option></select>
             <input class="input" id="exAmt" type="number" placeholder="จำนวนเงิน" />
             <input class="input" id="exNote" placeholder="หมายเหตุ" />
-            <div class="flex gap-2"><button class="btn flex-1" onclick="saveExp()">บันทึก</button><button class="btn-ghost flex-1" onclick="closeExpModal()">ยกเลิก</button></div>
+            <div class="form-actions"><button class="btn" onclick="saveExp()">บันทึก</button><button class="btn-ghost" onclick="closeExpModal()">ยกเลิก</button></div>
           </div>
         </div>
       </div>
-      <div id="moreModal" class="hidden fixed inset-0 modal-backdrop flex items-end justify-center z-50 p-4">
-        <div class="card p-5 w-full max-w-sm bg-white rounded-t-2xl">
-          <div class="flex items-center justify-between mb-3">
-            <h2 class="text-base font-semibold text-ink">เพิ่มเติม</h2>
+      <div id="moreModal" class="hidden modal sheet">
+        <div class="dialog sheet-dialog">
+          <div class="panel-head" style="padding:0 0 10px;border-bottom:none">
+            <h2 style="margin:0">เพิ่มเติม</h2>
             <button class="btn-ghost" onclick="closeMore()">ปิด</button>
           </div>
-          <div class="grid grid-cols-2 gap-2" id="moreGrid"></div>
+          <div class="more-grid" id="moreGrid"></div>
         </div>
       </div>
-      <div id="storeModal" class="hidden fixed inset-0 modal-backdrop flex items-center justify-center z-50 p-4">
-        <div class="card p-5 w-full max-w-sm bg-white">
-          <h2 class="text-base font-semibold text-ink mb-3">เพิ่มร้าน</h2>
-          <div class="space-y-3">
+      <div id="storeModal" class="hidden modal">
+        <div class="dialog">
+          <h2>เพิ่มร้าน</h2>
+          <div class="form">
             <input class="input" id="stName" placeholder="ชื่อร้าน" />
             <input class="input" id="stType" placeholder="ประเภท" />
-            <div class="flex gap-2"><button class="btn flex-1" onclick="saveStore()">บันทึก</button><button class="btn-ghost flex-1" onclick="closeStoreModal()">ยกเลิก</button></div>
+            <div class="form-actions"><button class="btn" onclick="saveStore()">บันทึก</button><button class="btn-ghost" onclick="closeStoreModal()">ยกเลิก</button></div>
           </div>
         </div>
       </div>
